@@ -1,0 +1,125 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f3f4fb;
+  --card: #ffffff;
+  --ink: #1c1a3a;
+  --bd: #1c1a3a;
+  --mut: #6f6e8c;
+  --pink: #ff0f7b;
+  --g: #00c566;
+  --y: #ffc21a;
+  --pur: #5646e0;
+  --hd: #f6fad0;
+  --t1: #e9eeff;
+  --t2: #ddf9ea;
+  --t3: #fff3c4;
+  --ps: #f6eaff;
+  --dot: #d8d9ea;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #14132a;
+  --card: #1f1d3d;
+  --ink: #f1f0ff;
+  --bd: #6a66b8;
+  --mut: #a3a1c4;
+  --hd: #2c2f2a;
+  --t1: #222a55;
+  --t2: #13382b;
+  --t3: #3d3718;
+  --ps: #2d2158;
+  --dot: #26244a;
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    font-weight: 500;
+    background: var(--bg) radial-gradient(var(--dot) 1.4px, transparent 1.4px) 0 0 / 22px 22px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .fr {
+    font-family: "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif;
+    font-weight: 700;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.th-box {
+  background: var(--card);
+  border: 2px solid var(--bd);
+}
+
+.th-shadow-nav {
+  box-shadow: 5px 5px 0 var(--bd);
+}
+
+.th-shadow-seg {
+  box-shadow: 4px 4px 0 var(--bd);
+}
+
+.th-shadow-card {
+  box-shadow: 7px 7px 0 var(--bd);
+}
+
+.th-shadow-mc {
+  box-shadow: 6px 6px 0 var(--bd);
+}
+
+.th-shadow-btn {
+  box-shadow: 3px 3px 0 var(--bd);
+}
+
+.th-shadow-btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+
+.th-shadow-sm {
+  box-shadow: 2px 2px 0 var(--bd);
+}
+
+.th-av::after {
+  content: "🎧";
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  font-size: 0.34em;
+  background: var(--card);
+  border-radius: 50%;
+  padding: 2px;
+  border: 2px solid var(--bd);
+  line-height: 1;
+}
+
+@keyframes th-pop {
+  from {
+    transform: scale(0.75);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.th-pop {
+  animation: th-pop 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .th-pop {
+    animation: none;
+  }
+}

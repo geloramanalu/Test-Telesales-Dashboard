@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Telesales Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f4fb;--card:#fff;--ink:#1c1a3a;--bd:#1c1a3a;--mut:#6f6e8c;--pink:#ff0f7b;--g:#00c566;--y:#ffc21a;--pur:#5646e0;--hd:#f6fad0;--t1:#e9eeff;--t2:#ddf9ea;--t3:#fff3c4;--ps:#f6eaff;--dot:#d8d9ea;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14132a;--card:#1f1d3d;--ink:#f1f0ff;--bd:#6a66b8;--mut:#a3a1c4;--hd:#2c2f2a;--t1:#222a55;--t2:#13382b;--t3:#3d3718;--ps:#2d2158;--dot:#26244a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14132a;--card:#1f1d3d;--ink:#f1f0ff;--bd:#6a66b8;--mut:#a3a1c4;--hd:#2c2f2a;--t1:#222a55;--t2:#13382b;--t3:#3d3718;--ps:#2d2158;--dot:#26244a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-weight:500;background:var(--bg) radial-gradient(var(--dot) 1.4px,transparent 1.4px) 0 0/22px 22px}
+h1,h2,h3,.fr{font-family:"Fredoka","Plus Jakarta Sans",system-ui,sans-serif;font-weight:700;margin:0}
+.nav{max-width:1120px;margin:24px auto 0;padding:14px 22px;display:flex;align-items:center;gap:28px;background:var(--card);border:2px solid var(--bd);border-radius:22px;box-shadow:5px 5px 0 var(--bd)}
+.logo{display:flex;align-items:center;gap:12px;font-size:21px}
+.logo i{font-style:normal;width:42px;height:42px;border-radius:12px;background:var(--pur);color:var(--y);display:grid;place-items:center;font-size:15px;border:2px solid var(--bd)}
+.tabs{display:flex;gap:10px;flex:1}
+.tab{font:inherit;font-weight:800;font-size:14px;padding:10px 18px;border-radius:14px;border:2px solid transparent;background:none;color:var(--mut);cursor:pointer}
+.tab.on{background:var(--pink);color:#fff;border-color:var(--bd);box-shadow:2px 2px 0 var(--bd)}
+.tab[disabled]{opacity:.45;cursor:default}
+.bdg{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:99px;background:var(--y);color:#1c1a3a;font-size:12px;margin-left:6px;border:2px solid var(--bd)}
+.ctl{display:flex;gap:10px;align-items:center}
+select,.ctl input{font:inherit;font-weight:700;font-size:13px;color:var(--ink);background:var(--card);border:2px solid var(--bd);border-radius:12px;padding:8px 10px}
+details.set{position:relative}
+details.set summary{list-style:none;cursor:pointer;font-size:18px;padding:4px 8px}
+details.set div{position:absolute;right:0;top:40px;z-index:5;width:260px;background:var(--card);border:2px solid var(--bd);border-radius:14px;padding:14px;box-shadow:4px 4px 0 var(--bd);display:grid;gap:8px;font-size:12px;color:var(--mut)}
+.stage{max-width:1120px;margin:44px auto 40px;display:flex;flex-direction:column;align-items:center;gap:30px;padding:0 20px}
+.seg{display:flex;gap:6px;padding:6px;background:var(--card);border:2px solid var(--bd);border-radius:99px;box-shadow:4px 4px 0 var(--bd)}
+.seg .tab{border-radius:99px}.seg .tab.on{background:var(--pink)}.seg .tab.g.on{background:var(--g)}
+.pc{width:440px;background:var(--card);border:2px solid var(--bd);border-radius:28px;box-shadow:7px 7px 0 var(--bd);overflow:hidden;touch-action:pan-y;user-select:none;cursor:grab;position:relative;transition:transform .22s ease}
+.pc[data-d="l"]::after,.pc[data-d="p"]::after{position:absolute;top:92px;font-family:Fredoka;font-weight:700;font-size:22px;padding:4px 14px;border:3px solid;border-radius:12px;background:var(--card)}
+.pc[data-d="l"]::after{content:"JODOH 💚";left:24px;color:var(--g);transform:rotate(-8deg)}
+.pc[data-d="p"]::after{content:"BUKAN JODOH";right:24px;color:var(--pink);transform:rotate(8deg)}
+.ph{background:var(--hd);padding:22px 24px 26px;text-align:center;border-bottom:2px solid var(--bd);display:grid;gap:18px;justify-items:center}
+.row2{display:flex;justify-content:space-between;width:100%}
+.pill{font-size:12px;font-weight:800;padding:5px 12px;border-radius:99px;border:2px solid var(--bd);background:var(--card)}
+.pill.y{background:var(--y);color:#1c1a3a;box-shadow:2px 2px 0 var(--bd)}.pill.g{color:var(--g)}
+.av{position:relative;border-radius:50%;display:grid;place-items:center;font-family:Fredoka;font-weight:700;color:#1c1a3a;border:2px solid var(--bd);flex:none}
+.av::after{content:"🎧";position:absolute;right:-4px;bottom:-2px;font-size:.34em;background:var(--card);border-radius:50%;padding:2px;border:2px solid var(--bd);line-height:1}
+.pb{padding:26px 28px 30px;text-align:center}
+.pb h2{font-size:30px}.pb p{margin:6px 0 0;color:var(--mut);font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0 22px}
+.tile{border:2px solid var(--bd);border-radius:16px;padding:16px 4px}
+.tile b{display:block;font-family:Fredoka;font-size:28px;line-height:1.1}.tile small{font-size:12px;color:var(--mut);font-weight:700}
+.tile:nth-child(1){background:var(--t1)}.tile:nth-child(1) b{color:var(--pur)}
+.tile:nth-child(2){background:var(--t2)}.tile:nth-child(2) b{color:#00964d}
+.tile:nth-child(3){background:var(--t3)}.tile:nth-child(3) b{color:#b45f00}
+.why{background:var(--ps);border-radius:14px;padding:12px 16px;font-size:14px;font-weight:700}
+.btns{display:flex;gap:22px;align-items:center}
+.rb{width:64px;height:64px;border-radius:50%;border:2px solid var(--bd);background:var(--card);font-size:26px;cursor:pointer;box-shadow:3px 3px 0 var(--bd);color:var(--pink)}
+.rb:active{transform:translate(3px,3px);box-shadow:none}.rb.s{width:50px;height:50px;font-size:20px;color:var(--mut);box-shadow:none}.rb.l{background:var(--g);color:#fff}
+.hint{color:var(--mut);font-size:13px;margin:0}
+.mc{width:560px;background:var(--card);border:2px solid var(--bd);border-radius:24px;box-shadow:6px 6px 0 var(--bd);padding:28px}
+.mc .top{display:flex;align-items:center;gap:18px;margin-bottom:22px}
+.mc h3{font-size:22px}.mc .sub{color:var(--mut);font-size:14px;margin-top:2px}
+.lab{font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.04em;margin:0 0 10px}
+.chips{display:flex;gap:10px;margin-bottom:24px}
+.chip{font:inherit;font-size:14px;font-weight:700;padding:9px 18px;border-radius:99px;border:2px solid var(--bd);background:var(--card);color:var(--ink);cursor:pointer}
+.chip.on{background:var(--y);color:#1c1a3a}
+.ms{display:flex;gap:14px;align-items:center;padding:16px 18px;border:2px solid var(--bd);border-radius:16px;margin-bottom:12px;cursor:pointer;font-size:15px}
+.ms.d{background:var(--t2);text-decoration:line-through;color:var(--mut)}
+.ms i{font-style:normal;font-size:20px}
+.ov{position:fixed;inset:0;background:rgba(20,19,42,.65);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:20;padding:20px}
+.md{width:440px;max-width:100%;background:var(--card);border:2px solid var(--bd);border-radius:24px;box-shadow:6px 6px 0 var(--bd);padding:32px;text-align:center;animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
+.md h2{font-size:30px;margin:16px 0 8px}.md p{margin:0 0 22px;color:var(--mut);font-size:15px}
+.md .pr{display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:26px}
+.heart{width:44px;height:44px;border-radius:50%;background:var(--pink);border:2px solid var(--bd);display:grid;place-items:center;color:#fff;font-size:20px}
+.md .chips{justify-content:center}
+.two{display:flex;gap:14px}.two .btn{flex:1}
+.btn{font:inherit;font-weight:800;font-size:15px;padding:14px;border-radius:14px;border:2px solid var(--bd);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 var(--bd)}
+.btn.g{background:var(--g);color:#052e18}
+.empty{text-align:center;color:var(--mut);padding:60px 0;font-size:16px}
+.foot{position:fixed;left:20px;bottom:14px;font-size:12px;color:var(--mut)}
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:12px 22px;border-radius:99px;font-weight:700;font-size:14px;z-index:30}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+@media (max-width:900px){.nav{flex-wrap:wrap;margin:12px}.pc,.mc{width:100%}}
+@media (prefers-reduced-motion:reduce){.md{animation:none}.pc{transition:none}}
+</style>
+</head>
+<body>
+<div class="nav" id="nav"></div><div id="main"></div><div class="foot" id="foot"></div><div id="modal"></div>
+<script>
+// ===== CONFIG: Sheets sync aktif kalau file ini di-deploy di hosting sendiri =====
+const CONFIG={SHEET_ID:"",API_KEY:"",APPS_SCRIPT_URL:"",MONTH:"2026-11",WEEK_STARTS:[1,8,15,22],MENTOR_SHARE:.35,
+ DEMO_AUTOLIKE:true,AUTOLIKE_MIN:85,SLOTS:["Rabu 15:45","Kamis 14:00"],
+ TARGET:{"Aktivasi Ath":{ptb:45,amt:28e6},Cashloan:{ptb:38,amt:6e6},Paylater:{ptb:80,amt:24e6}}}; // target PER HARI KERJA per agent
+// Sheets: daily(date,agent_name,segment,team,ptb,disburse_account,disburse_amount) | qa_weekly(week_start,agent_name,qa_score,ko_count) | swipes(week_start,from_agent,to_agent,action) | matches(week_start,mentor,mentee,slot)
+const BASE=[["Adesty Karunia Fatma","Aktivasi Ath","Selly Anita Pratiwi",50,7.2],["Adilah Indrayanti","Cashloan","Renny",36,2],["Affdhalus Kafful","Paylater","Hudi Alfianto",88,5.9],["Agung Syahrial Ibrahim","Cashloan","Elida Wati Manalu",46,2.9],["Alda Marda Ningsih","Cashloan","Elida Wati Manalu",35,1.7],["Alfi Hidayatullah","Cashloan","Elida Wati Manalu",31,.9],
+["Bella Safitri","Paylater","Hudi Alfianto",95,7],["Citra Permata","Aktivasi Ath","Selly Anita Pratiwi",58,9],["Dewi Lestari","Cashloan","Renny",44,4.5],["Eko Prasetyo","Paylater","Hudi Alfianto",70,3.2],["Fina Rahmawati","Aktivasi Ath","Selly Anita Pratiwi",42,4],["Galih Wicaksono","Cashloan","Renny",40,3.6]];
+const TK={"Aktivasi Ath":8.4e6,Cashloan:4.5e6,Paylater:4.9e6};
+const MIS={ko:["Cek bareng checklist anti-KO sebelum submit ACW","Latihan bedain PTB beneran vs bukan PTB"],ptb:["Latihan kalimat pembuka anti di-reject","Roleplay validasi komitmen sebelum klik ACW"],cair:["Simulasi callback di jam gajian nasabah","Cek bareng intonasi konfirmasi nominal cair"],qa:["Dengerin 1 rekaman call terbaik bareng","Samain checklist QA sebelum mulai call"]};
+const TAG={ptb:"Jago Validasi PTB",cair:"Jago Closing Pencairan",qa:"Si Rapi Anti-KO"},NEED={ptb:"PTB",cair:"pencairan",qa:"skor QA",ko:"anti-KO"};
+const COL=["#ffd6e0","#d6f5e3","#ffe9a8","#d9d4ff","#cdeefe"],KEYS=["ptb","cair","qa"];
+const S={rows:[],qa:[],sw:[],slot:{},done:{},hist:[],me:"",month:CONFIG.MONTH,starts:[...CONFIG.WEEK_STARTS],wk:0,tab:"swipe",modal:null,sync:"demo"};
+let M=[];
+const $=s=>document.querySelector(s),clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),sum=(r,k)=>r.reduce((a,x)=>a+x[k],0);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const first=n=>n.split(" ")[0],ini=n=>n.split(" ").map(w=>w[0]).slice(0,2).join("");
+const R=(a,b)=>{const x=Math.sin(a*12.9898+b*78.233)*43758.5453;return x-Math.floor(x)};
+const ym=()=>S.month.split("-").map(Number),dim=()=>{const[y,m]=ym();return new Date(y,m,0).getDate()};
+const td=()=>{const n=new Date(),[y,m]=ym();return n.getFullYear()===y&&n.getMonth()+1===m?n.getDate():dim()};
+const W=()=>S.starts.map((s,i)=>({s,e:(S.starts[i+1]??dim()+1)-1}));
+const wd=w=>{let c=0;const[y,m]=ym();for(let d=w.s;d<=Math.min(w.e,td());d++)if(new Date(y,m-1,d).getDay()!==0)c++;return c};
+const wkey=()=>S.month+"-"+W()[S.wk].s;
+const mon=()=>new Date(ym()[0],ym()[1]-1,1).toLocaleDateString("id-ID",{month:"short"});
+
+function gen(){S.rows=[];S.qa=[];const[y,m]=ym(),lim=td();
+ BASE.forEach((b,i)=>{for(let d=1;d<=lim;d++){if(new Date(y,m-1,d).getDay()===0)continue;
+  const ptb=Math.round(b[3]*(.75+.5*R(i,d))),acc=Math.round(ptb*b[4]/100*(.7+.6*R(i+50,d)));
+  S.rows.push({n:b[0],d,seg:b[1],tl:b[2],ptb,acc,amt:Math.round(acc*TK[b[1]]*(.8+.4*R(i+90,d)))})}
+  [1,8,15,22].forEach(d=>{if(d<=lim){const ko=R(i,d+9)>.8?1:0;S.qa.push({n:b[0],d,qa:+(80+17*R(i*3,d)-ko*5).toFixed(1),ko})}})})}
+async function rng(t){const u=`https://sheets.googleapis.com/v4/spreadsheets/${CONFIG.SHEET_ID}/values/${t}?key=${CONFIG.API_KEY}`;
+ const j=await(await fetch(u)).json();const[h,...r]=j.values||[];return r.map(x=>Object.fromEntries(h.map((k,i)=>[k,x[i]])))}
+const inM=s=>s&&s.startsWith(S.month),dd=s=>+s.split("-")[2];
+async function load(){
+ try{Object.assign(S,JSON.parse(localStorage.getItem("th3")||"{}"))}catch(e){}
+ gen();
+ if(CONFIG.SHEET_ID&&CONFIG.API_KEY){try{
+  const d=(await rng("daily")).filter(r=>inM(r.date)),q=(await rng("qa_weekly")).filter(r=>inM(r.week_start)),s=await rng("swipes");
+  S.rows=d.map(r=>({n:r.agent_name,d:dd(r.date),seg:r.segment,tl:r.team,ptb:+r.ptb,acc:+r.disburse_account,amt:+r.disburse_amount}));
+  S.qa=q.map(r=>({n:r.agent_name,d:dd(r.week_start),qa:+r.qa_score,ko:+r.ko_count}));
+  S.sw=s.filter(r=>inM(r.week_start)).map(r=>({w:S.month+"-"+dd(r.week_start),from:r.from_agent,to:r.to_agent,act:r.action}));S.sync="live"}catch(e){S.sync="err"}}
+ const i=W().findIndex(w=>td()>=w.s&&td()<=w.e);S.wk=i<0?0:i;model();
+ if(!M.find(a=>a.id===S.me))S.me=[...M].sort((a,b)=>a.pi-b.pi)[0]?.id||"";render()}
+function save(row){try{localStorage.setItem("th3",JSON.stringify({sw:S.sw.filter(x=>!x.auto),slot:S.slot,done:S.done}))}catch(e){}
+ if(CONFIG.APPS_SCRIPT_URL&&row)fetch(CONFIG.APPS_SCRIPT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({...row,ts:new Date().toISOString()})}).catch(()=>{S.sync="err";render()})}
+
+// ===== Logic =====
+function perf(id,seg,w){const r=S.rows.filter(x=>x.n===id&&x.d>=w.s&&x.d<=w.e),n=wd(w),t=CONFIG.TARGET[seg]||{ptb:1,amt:1},q=S.qa.filter(x=>x.n===id&&x.d>=w.s&&x.d<=w.e);
+ return{ptb:Math.round(sum(r,"ptb")/(t.ptb*n||1)*100),cair:Math.round(sum(r,"amt")/(t.amt*n||1)*100),qa:q.length?+(sum(q,"qa")/q.length).toFixed(1):null,ko:sum(q,"ko")}}
+const ach=(p,k)=>k==="qa"?(p.qa==null?100:p.qa/.95):p[k];
+const pi=p=>.4*p.ptb+.4*p.cair+.2*ach(p,"qa")*1-15*p.ko;
+function model(){const w=W()[S.wk],m=new Map();S.rows.forEach(r=>m.set(r.n,r));
+ M=[...m.values()].map(r=>{const p=perf(r.n,r.seg,w);return{id:r.n,name:r.n,seg:r.seg,tl:r.tl,p,pi:pi(p)}});
+ const k=Math.max(1,Math.round(M.length*CONFIG.MENTOR_SHARE)),ms=new Set(M.filter(a=>!a.p.ko).sort((a,b)=>b.pi-a.pi).slice(0,k).map(a=>a.id));
+ M.forEach(a=>a.role=ms.has(a.id)?"mentor":"mentee")}
+const A=id=>M.find(a=>a.id===id);
+const weak=a=>a.p.ko>0?"ko":KEYS.reduce((m,k)=>ach(a.p,k)<ach(a.p,m)?k:m);
+const strong=a=>KEYS.reduce((m,k)=>ach(a.p,k)>ach(a.p,m)?k:m);
+function match(mt,mn){const w=weak(mn),k=w==="ko"?"qa":w;return clamp(Math.round(62+(ach(mt.p,k)-ach(mn.p,k))*.35),62,98)}
+const mm=(a,b)=>a.role==="mentor"?match(a,b):match(b,a);
+function streak(a){let c=0;for(let j=S.wk;j>=0;j--){const p=perf(a.id,a.seg,W()[j]);if(p.qa==null||p.ko>0)break;c++}return c}
+const did=(f,t)=>S.sw.find(x=>x.w===wkey()&&x.from===f&&x.to===t);
+const likes=(f,t)=>did(f,t)?.act==="like";
+const mine=()=>M.filter(c=>c.id!==S.me&&likes(S.me,c.id)&&likes(c.id,S.me));
+function deck(){const me=A(S.me);return M.filter(c=>c.role!==me.role&&c.id!==S.me&&!did(S.me,c.id)).sort((a,b)=>mm(me,b)-mm(me,a))}
+function swipe(id,act){const me=A(S.me),c=A(id);S.hist.push(id);if(act==="pass")toast(pick(PASS));
+ S.sw.push({w:wkey(),from:me.id,to:id,act});save({sheet:"swipes",row:{week_start:wkey(),from_agent:me.id,to_agent:id,action:act}});
+ if(act==="like"){if(CONFIG.DEMO_AUTOLIKE&&!did(id,me.id)&&mm(me,c)>=CONFIG.AUTOLIKE_MIN)S.sw.push({w:wkey(),from:id,to:me.id,act:"like",auto:1});
+  if(likes(id,me.id)){S.modal=id;S.quip=pick(QUIP);S.slot[pk(me,c)]||(S.slot[pk(me,c)]=CONFIG.SLOTS[0]);save()}else toast(pick(SENT).replace("{n}",first(c.name)))}
+ render()}
+function undo(){const id=S.hist.pop();if(!id)return;S.sw=S.sw.filter(x=>!(x.w===wkey()&&((x.from===S.me&&x.to===id)||(x.auto&&x.from===id&&x.to===S.me))));save();render()}
+const pk=(a,b)=>[a.id,b.id].sort().join("|");
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const SENT=["Terkirim 💌 {n} lagi baca (semoga nggak cuma di-read)","Sinyal cinta terkirim ke {n} 📡 tinggal tunggu dia swipe balik","Udah nembak {n}. Sekarang kita doa bareng 🙏"],
+PASS=["Lewat dulu ya, mungkin bukan jodoh 🙃","Next! Masih banyak ikan di lautan ACW 🐟","Oke, friendzone dulu 😌"],
+QUIP=["Kamu & {n} resmi jodoh belajar. KUA-nya di jam huddle, penghulunya TL 💍","{n} ternyata swipe kanan juga! Ini bukan kebetulan, ini takdir (dan algoritma) ✨","Cinta bersemi di sela ACW. Cieee, kamu & {n} 💞","Fix jodoh! Mas kawinnya: 15 menit ngobrol santai & nol KO 😌","Restu TL sudah turun. Tinggal pilih jam kencan sama {n} 📞"];
+let tt;function toast(m){clearTimeout(tt);const e=document.createElement("div");e.className="toast";e.textContent=m;document.body.append(e);tt=setTimeout(()=>e.remove(),2600)}
+
+// ===== Render =====
+const av=(a,s)=>`<div class="av" style="width:${s}px;height:${s}px;font-size:${s/2.8}px;background:${COL[a.name.length%5]}">${esc(ini(a.name))}</div>`;
+function nav(){const bd=mine().length;
+ $("#nav").innerHTML=`<div class="logo fr"><i>CFG</i>Telesales Hub</div><div class="tabs"><button class="tab on">Biro Jodoh${bd?`<span class="bdg">${bd}</span>`:""}</button>
+ ${["Daily Quest","Leaderboard","KO Board"].map(t=>`<button class="tab" disabled title="Segera">${t}</button>`).join("")}</div>
+ <div class="ctl"><select data-sel="wk">${W().map((w,i)=>`<option value="${i}" ${i===S.wk?"selected":""}>${w.s}–${w.e} ${mon()}</option>`).join("")}</select>
+ <details class="set"><summary>⚙️</summary><div>Awal minggu (tanggal, pisah koma)<input id="st" value="${S.starts.join(",")}"><input type="month" id="mo" value="${S.month}">Skor kecocokan ≥ ${CONFIG.AUTOLIKE_MIN}% otomatis swipe balik (demo).</div></details>
+ <select data-sel="me">${[...M].sort((a,b)=>a.name.localeCompare(b.name)).map(a=>`<option value="${esc(a.id)}" ${a.id===S.me?"selected":""}>${esc(first(a.name))} (${a.role==="mentor"?"mentor":"partner"})</option>`).join("")}</select></div>`}
+function card(c,me){const k=c.role==="mentor"?strong(c):weak(c),st=streak(c),m=mm(me,c),tag=c.role==="mentor"?TAG[k]:`Lagi Ngejar ${NEED[k]}`;
+ const why=c.role==="mentor"?`Kuat di ${NEED[k]}, pas buat bantu kamu.`:`Bisa kamu bantu soal ${NEED[k]}.`,q=c.p.qa==null?"–":c.p.qa+"%";
+ return `<div class="pc" id="top" data-id="${esc(c.id)}"><div class="ph"><div class="row2"><span class="pill">Tim ${esc(first(c.tl))}</span><span class="pill y">⚡ ${m}% Match</span></div>${av(c,104)}
+ <span class="pill g">${c.p.ko?`${c.p.ko} KO minggu ini`:st?`🛡 ${st} minggu 0 KO`:"Belum ada data QA"}</span></div>
+ <div class="pb"><h2>${esc(c.name)}</h2><p>${tag}</p><div class="tiles"><div class="tile"><b>${c.p.ptb}%</b><small>Target PTB</small></div><div class="tile"><b>${c.p.cair}%</b><small>Pencairan</small></div><div class="tile"><b>${q}</b><small>Skor QA</small></div></div>
+ <div class="why">✨ ${why}</div></div></div>`}
+function main(){const me=A(S.me);if(!me)return `<div class="empty">Belum ada data agent. Cek sheet daily.</div>`;
+ const n=mine().length,seg=`<div class="seg"><button class="tab ${S.tab==="swipe"?"on":""}" data-act="t-swipe">♥ Swipe Buddy</button><button class="tab g ${S.tab==="learn"?"on":""}" data-act="t-learn">💍 Jodoh Belajar<span class="bdg">${n}</span></button></div>`;
+ if(S.tab==="learn")return `<div class="stage">${seg}${n?mine().map(c=>{const mt=me.role==="mentor"?me:c,mn=me.role==="mentor"?c:me,key=pk(me,c),k=weak(mn);
+  return `<div class="mc"><div class="top"><div style="display:flex">${av(me,64)}<div style="margin-left:-14px">${av(c,64)}</div></div><div><h3>${esc(first(me.name))} 💞 ${esc(first(c.name))}</h3><div class="sub">Love language: ngobrolin ${NEED[k]}</div><span class="pill y" style="display:inline-block;margin-top:8px">${["Baru kenalan 👀","Lagi PDKT 🌱","Jodoh resmi 💍"][[0,1].filter(i=>S.done[key+":"+i]).length]}</span></div></div>
+  <p class="lab">JADWAL KENCAN (15 MENIT, NGGAK USAH DANDAN)</p><div class="chips">${CONFIG.SLOTS.map(s=>`<button class="chip ${S.slot[key]===s?"on":""}" data-act="slot" data-k="${esc(key)}" data-v="${s}" data-m="${esc(mt.id)}" data-n="${esc(mn.id)}">${s}</button>`).join("")}</div>
+  <p class="lab">MISI PDKT: LATIHAN BARENG</p>${MIS[k].map((t,i)=>{const d=S.done[key+":"+i];return `<div class="ms ${d?"d":""}" data-act="done" data-k="${esc(key)}:${i}"><i>${d?"✅":"⚪"}</i>${t}</div>`}).join("")}</div>`}).join(""):`<div class="empty">Belum ada gebetan minggu ini.<br>Swipe dulu, jangan cuma nge-stalk 👀</div>`}</div>`;
+ const dk=deck();
+ return `<div class="stage">${seg}${dk.length?card(dk[0],me):`<div class="empty">Stok gebetan abis ☕<br>Cek tab Jodoh Belajar, siapa tau ada yang nunggu 💌</div>`}
+ <div class="btns"><button class="rb s" data-act="undo" title="Batalin">↺</button><button class="rb" data-act="pass" title="Lewati">✕</button><button class="rb l" data-act="like" title="Jodoh belajar">♥</button></div>
+ <p class="hint">Geser kanan kalau cocok, geser kiri kalau belum jodoh · bisa pakai ← →</p></div>`}
+function modal(){if(!S.modal)return"";const me=A(S.me),c=A(S.modal),key=pk(me,c);
+ return `<div class="ov"><div class="md"><span class="pill y">💍 RESMI BERJODOH</span><h2>It’s a match! 💘</h2><p>${esc(S.quip||"Kamu & {n} jodoh belajar!").replace("{n}",esc(first(c.name)))}</p>
+ <div class="pr">${av(me,92)}<div class="heart">♥</div>${av(c,92)}</div><p class="lab" style="margin-bottom:10px">PILIH JAM KENCAN PERTAMA (15 MENIT, NGGAK USAH DANDAN)</p>
+ <div class="chips">${CONFIG.SLOTS.map(s=>`<button class="chip ${S.slot[key]===s?"on":""}" data-act="slot" data-k="${esc(key)}" data-v="${s}" data-m="${esc(me.role==="mentor"?me.id:c.id)}" data-n="${esc(me.role==="mentor"?c.id:me.id)}">${s}</button>`).join("")}</div>
+ <div class="two"><button class="btn" data-act="close">Cari Jodoh Lagi 😏</button><button class="btn g" data-act="open">Lanjut Kencan 💌</button></div></div></div>`}
+function render(){model();nav();$("#main").innerHTML=main();$("#modal").innerHTML=modal();
+ $("#foot").textContent={demo:"Mode demo · data dummy lokal",live:"● Tersambung Google Sheets",err:"Sheets gagal · pakai data dummy"}[S.sync];bind()}
+function fly(el,dir,fn){el.style.transform=`translateX(${dir*140}%) rotate(${dir*16}deg)`;setTimeout(fn,200)}
+function bind(){const el=$("#top");if(!el||S.modal)return;let x0=0,dx=0,d=0;const id=el.dataset.id;
+ el.onpointerdown=e=>{d=1;x0=e.clientX;el.setPointerCapture(e.pointerId);el.style.transition="none"};
+ el.onpointermove=e=>{if(!d)return;dx=e.clientX-x0;el.style.transform=`translateX(${dx}px) rotate(${dx/20}deg)`;el.dataset.d=dx>50?"l":dx<-50?"p":""};
+ el.onpointerup=el.onpointercancel=()=>{if(!d)return;d=0;el.style.transition="";if(dx>110)fly(el,1,()=>swipe(id,"like"));else if(dx<-110)fly(el,-1,()=>swipe(id,"pass"));else{el.style.transform="";el.dataset.d=""}dx=0}}
+function go(a,b){const t=$("#top");if(!t)return;fly(t,a==="like"?1:-1,()=>swipe(t.dataset.id,a))}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act;
+ if(a==="like"||a==="pass")go(a);else if(a==="undo")undo();
+ else if(a==="t-swipe"||a==="t-learn"){S.tab=a.slice(2);render()}
+ else if(a==="close"){S.modal=null;render()}else if(a==="open"){S.modal=null;S.tab="learn";render()}
+ else if(a==="slot"){S.slot[b.dataset.k]=b.dataset.v;save({sheet:"matches",row:{week_start:wkey(),mentor:b.dataset.m,mentee:b.dataset.n,slot:b.dataset.v}});render()}
+ else if(a==="done"){S.done[b.dataset.k]=!S.done[b.dataset.k];save();render()}});
+document.addEventListener("keydown",e=>{if(S.modal||e.target.tagName==="INPUT"||S.tab!=="swipe")return;if(e.key==="ArrowRight")go("like");if(e.key==="ArrowLeft")go("pass")});
+document.addEventListener("change",e=>{const t=e.target;
+ if(t.dataset.sel==="wk"){S.wk=+t.value;S.hist=[];render()}else if(t.dataset.sel==="me"){S.me=t.value;S.hist=[];render()}
+ else if(t.id==="st"){const v=[...new Set(t.value.split(",").map(Number).filter(n=>n>=1&&n<=dim()))].sort((a,b)=>a-b);if(v.length){if(v[0]!==1)v.unshift(1);S.starts=v;S.wk=Math.max(0,W().findIndex(w=>td()>=w.s&&td()<=w.e));render()}}
+ else if(t.id==="mo"&&t.value){S.month=t.value;if(!S.sync.startsWith("l"))gen();S.starts=[...CONFIG.WEEK_STARTS];S.wk=Math.max(0,W().findIndex(w=>td()>=w.s&&td()<=w.e));render()}});
+load();
+</script>
+</body>
+</html>
