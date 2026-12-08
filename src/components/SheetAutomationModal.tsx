@@ -25,6 +25,19 @@ interface SheetAutomationModalProps {
   weeks: WeekWindow[];
   sheetSync: SheetSyncMeta;
   onUpdateSettings: (patch: Partial<HubSettings>) => Promise<boolean>;
+  onTestSync: (params: { webhookUrl: string; sheetId: string; testEmail: string }) => Promise<{
+    ok: boolean;
+    calendarEventId?: string;
+    tanggalSesi?: string;
+    jam?: string;
+    error?: string;
+  }>;
+  onSyncAll: () => Promise<{
+    ok: boolean;
+    syncedCount?: number;
+    errorCount?: number;
+    error?: string;
+  }>;
   onNotify: (msg: string) => void;
 }
 
@@ -37,6 +50,8 @@ export const SheetAutomationModal: React.FC<SheetAutomationModalProps> = ({
   weeks,
   sheetSync,
   onUpdateSettings,
+  onTestSync,
+  onSyncAll,
   onNotify,
 }) => {
   const [sheetInput, setSheetInput] = useState(settings.googleSheetId || DEFAULT_GOOGLE_SHEET_ID);
@@ -169,24 +184,12 @@ export const SheetAutomationModal: React.FC<SheetAutomationModalProps> = ({
       });
 
       const firstValidTlEmail = Object.values(tlDraft).find((e) => e.trim()) || '';
-      const res = await fetch('/api/sheet/test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          webhookUrl: cleanWebhook,
-          sheetId: parsedSheetId,
-          testEmail: firstValidTlEmail,
-        }),
+      const json = await onTestSync({
+        webhookUrl: cleanWebhook,
+        sheetId: parsedSheetId,
+        testEmail: firstValidTlEmail,
       });
-      const json = (await res.json()) as {
-        ok?: boolean;
-        calendarEventId?: string;
-        tanggalSesi?: string;
-        jam?: string;
-        emailTl?: string;
-        error?: string;
-      };
-      if (!res.ok) {
+      if (!json.ok) {
         onNotify(json.error || 'Tes sync ke Google Sheet gagal.');
         return;
       }
@@ -206,14 +209,8 @@ export const SheetAutomationModal: React.FC<SheetAutomationModalProps> = ({
   const handleSyncAll = async () => {
     setBusyAction('sync-all');
     try {
-      const res = await fetch('/api/sheet/sync-all', { method: 'POST' });
-      const json = (await res.json()) as {
-        ok?: boolean;
-        syncedCount?: number;
-        errorCount?: number;
-        error?: string;
-      };
-      if (!res.ok) {
+      const json = await onSyncAll();
+      if (!json.ok) {
         onNotify(json.error || 'Gagal menyinkronkan jadwal.');
         return;
       }

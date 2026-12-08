@@ -17,6 +17,30 @@ import { MatchesView } from './components/MatchesView.tsx';
 import { LeaderboardView } from './components/LeaderboardView.tsx';
 import { MatchModal } from './components/MatchModal.tsx';
 import { SheetAutomationModal } from './components/SheetAutomationModal.tsx';
+import {
+  applyStaticFeedback,
+  applyStaticMission,
+  applyStaticSettings,
+  applyStaticSlot,
+  applyStaticSwipe,
+  applyStaticUndo,
+  loadStaticDataset,
+  runStaticTestSync,
+  syncStaticMatch,
+} from './lib/staticFallback.ts';
+import {
+  isSupabaseConfigured,
+  loadSupabaseDataset,
+  subscribeSupabaseChanges,
+  supabaseLockSlot,
+  supabaseSaveFeedback,
+  supabaseSwipe,
+  supabaseSyncMatchRow,
+  supabaseTestSync,
+  supabaseToggleMission,
+  supabaseUndo,
+  supabaseUpdateSettings,
+} from './lib/supabaseBackend.ts';
 
 function pickRandom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
@@ -24,6 +48,9 @@ function pickRandom<T>(arr: T[]): T {
 
 export default function App() {
   const [dataset, setDataset] = useState<HubDataset | null>(null);
+  const [backendMode, setBackendMode] = useState<'supabase' | 'server' | 'static'>(() =>
+    isSupabaseConfigured() ? 'supabase' : 'server'
+  );
   const [section, setSection] = useState<NavSection>('biro');
   const [biroTab, setBiroTab] = useState<'swipe' | 'learn'>('swipe');
   const [weekIndex, setWeekIndex] = useState<number | null>(null);
@@ -63,31 +90,84 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toastMsg]);
 
+  const refreshSupabase = useCallback(async () => {
+    try {
+      const next = await loadSupabaseDataset();
+      setDataset(next);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal memuat data dari Supabase.');
+    }
+  }, [showToast]);
+
   useEffect(() => {
     let cancelled = false;
+    let es: EventSource | null = null;
+    let unsubSupabase: (() => void) | null = null;
+
+    if (isSupabaseConfigured()) {
+      setBackendMode('supabase');
+      loadSupabaseDataset()
+        .then((data) => {
+          if (cancelled) return;
+          setDataset(data);
+          unsubSupabase = subscribeSupabaseChanges(() => {
+            if (!cancelled) {
+              void loadSupabaseDataset()
+                .then((next) => {
+                  if (!cancelled) setDataset(next);
+                })
+                .catch(() => {
+                  // ignore transient realtime refresh errors
+                });
+            }
+          });
+        })
+        .catch(() => {
+          if (cancelled) return;
+          showToast('Gagal terhubung ke Supabase. Cek URL/Anon Key & schema SQL.');
+          setBackendMode('static');
+          setDataset(loadStaticDataset());
+        });
+
+      return () => {
+        cancelled = true;
+        unsubSupabase?.();
+      };
+    }
+
     fetch('/api/state')
-      .then((r) => r.json())
+      .then(async (r) => {
+        const ct = r.headers.get('content-type') || '';
+        if (!r.ok || !ct.includes('application/json')) {
+          throw new Error('static-host');
+        }
+        return (await r.json()) as HubDataset;
+      })
       .then((data: HubDataset) => {
-        if (!cancelled) setDataset(data);
+        if (cancelled) return;
+        setBackendMode('server');
+        setDataset(data);
+
+        es = new EventSource('/api/events');
+        es.addEventListener('state', (evt) => {
+          if (cancelled) return;
+          try {
+            const next = JSON.parse((evt as MessageEvent<string>).data) as HubDataset;
+            setDataset(next);
+          } catch {
+            // ignore parse errors
+          }
+        });
       })
       .catch(() => {
-        showToast('Gagal memuat state awal dari server.');
+        if (cancelled) return;
+        setBackendMode('static');
+        setDataset(loadStaticDataset());
       });
-
-    const es = new EventSource('/api/events');
-    es.addEventListener('state', (evt) => {
-      if (cancelled) return;
-      try {
-        const next = JSON.parse((evt as MessageEvent<string>).data) as HubDataset;
-        setDataset(next);
-      } catch {
-        // ignore parse errors
-      }
-    });
 
     return () => {
       cancelled = true;
-      es.close();
+      es?.close();
     };
   }, [showToast]);
 
@@ -161,9 +241,57 @@ export default function App() {
   };
 
   const handleSwipe = async (targetId: string, action: SwipeAction) => {
-    if (!me || !activeWeek) return;
+    if (!me || !activeWeek || !dataset) return;
     const target = agents.find((a) => a.id === targetId);
     setUndoHistory((prev) => [...prev, targetId]);
+
+    if (backendMode === 'supabase') {
+      const res = await supabaseSwipe(dataset, {
+        week_start: activeWeek.weekKey,
+        from_agent: me.id,
+        to_agent: targetId,
+        action,
+        weekIndex: activeWeekIndex,
+      });
+      await refreshSupabase();
+      if (!res.ok) {
+        showToast(res.error || 'Swipe ditolak.');
+        return;
+      }
+      if (action === 'pass') {
+        showToast(pickRandom(PASS_TOASTS));
+      } else if (res.isMatch) {
+        setModalQuip(pickRandom(QUIPS));
+        setModalPartnerId(targetId);
+      } else if (target) {
+        showToast(pickRandom(SENT_TOASTS).replace('{n}', firstName(target.name)));
+      }
+      return;
+    }
+
+    if (backendMode === 'static') {
+      const res = applyStaticSwipe(dataset, {
+        week_start: activeWeek.weekKey,
+        from_agent: me.id,
+        to_agent: targetId,
+        action,
+        weekIndex: activeWeekIndex,
+      });
+      setDataset(res.dataset);
+      if (!res.ok) {
+        showToast(res.error || 'Swipe ditolak.');
+        return;
+      }
+      if (action === 'pass') {
+        showToast(pickRandom(PASS_TOASTS));
+      } else if (res.isMatch) {
+        setModalQuip(pickRandom(QUIPS));
+        setModalPartnerId(targetId);
+      } else if (target) {
+        showToast(pickRandom(SENT_TOASTS).replace('{n}', firstName(target.name)));
+      }
+      return;
+    }
 
     try {
       const res = await fetch('/api/swipe', {
@@ -196,9 +324,32 @@ export default function App() {
   };
 
   const handleUndo = async () => {
-    if (!me || !activeWeek || undoHistory.length === 0) return;
+    if (!me || !activeWeek || !dataset || undoHistory.length === 0) return;
     const lastTarget = undoHistory[undoHistory.length - 1];
     setUndoHistory((prev) => prev.slice(0, -1));
+
+    if (backendMode === 'supabase') {
+      await supabaseUndo(dataset, {
+        week_start: activeWeek.weekKey,
+        from_agent: me.id,
+        to_agent: lastTarget,
+      });
+      await refreshSupabase();
+      showToast('Swipe terakhir dibatalkan.');
+      return;
+    }
+
+    if (backendMode === 'static') {
+      setDataset(
+        applyStaticUndo(dataset, {
+          week_start: activeWeek.weekKey,
+          from_agent: me.id,
+          to_agent: lastTarget,
+        })
+      );
+      showToast('Swipe terakhir dibatalkan.');
+      return;
+    }
 
     try {
       await fetch('/api/undo', {
@@ -217,7 +368,44 @@ export default function App() {
   };
 
   const handleSelectSlot = async (mentorId: string, menteeId: string, slot: string): Promise<boolean> => {
-    if (!activeWeek) return false;
+    if (!activeWeek || !dataset) return false;
+
+    if (backendMode === 'supabase') {
+      const res = await supabaseLockSlot(dataset, {
+        week_start: activeWeek.weekKey,
+        mentor: mentorId,
+        mentee: menteeId,
+        slot,
+      });
+      await refreshSupabase();
+      if (!res.ok || !res.match) {
+        showToast(res.error || 'Slot bentrok dengan jadwal lain.');
+        return false;
+      }
+      showToast(`Jadwal dikunci ke ${slot}`);
+      void supabaseSyncMatchRow(dataset, res.match).then(() => refreshSupabase());
+      return true;
+    }
+
+    if (backendMode === 'static') {
+      const res = applyStaticSlot(dataset, {
+        week_start: activeWeek.weekKey,
+        mentor: mentorId,
+        mentee: menteeId,
+        slot,
+      });
+      setDataset(res.dataset);
+      if (!res.ok || !res.match) {
+        showToast(res.error || 'Slot bentrok dengan jadwal lain.');
+        return false;
+      }
+      showToast(`Jadwal dikunci ke ${slot}`);
+      void syncStaticMatch(res.dataset, res.match).then((synced) => {
+        setDataset(synced);
+      });
+      return true;
+    }
+
     try {
       const res = await fetch('/api/match/slot', {
         method: 'POST',
@@ -243,7 +431,32 @@ export default function App() {
   };
 
   const handleToggleMission = async (pairKey: string, missionIdx: number, nextDone: boolean) => {
-    if (!activeWeek || !me) return;
+    if (!activeWeek || !me || !dataset) return;
+    if (backendMode === 'supabase') {
+      await supabaseToggleMission(dataset, {
+        week_start: activeWeek.weekKey,
+        pair_key: pairKey,
+        mission_idx: missionIdx,
+        done: nextDone,
+        updated_by: me.id,
+      });
+      await refreshSupabase();
+      return;
+    }
+
+    if (backendMode === 'static') {
+      setDataset(
+        applyStaticMission(dataset, {
+          week_start: activeWeek.weekKey,
+          pair_key: pairKey,
+          mission_idx: missionIdx,
+          done: nextDone,
+          updated_by: me.id,
+        })
+      );
+      return;
+    }
+
     try {
       await fetch('/api/mission/toggle', {
         method: 'POST',
@@ -267,7 +480,43 @@ export default function App() {
     slot: string,
     feedback: string
   ): Promise<boolean> => {
-    if (!activeWeek || !me) return false;
+    if (!activeWeek || !me || !dataset) return false;
+    if (backendMode === 'supabase') {
+      const res = await supabaseSaveFeedback(dataset, {
+        week_start: activeWeek.weekKey,
+        mentor: mentorId,
+        mentee: menteeId,
+        slot,
+        feedback,
+        author_id: me.id,
+      });
+      await refreshSupabase();
+      if (!res.ok) {
+        showToast(res.error || 'Gagal menyimpan feedback.');
+        return false;
+      }
+      showToast('Feedback mentor tersimpan.');
+      return true;
+    }
+
+    if (backendMode === 'static') {
+      const res = applyStaticFeedback(dataset, {
+        week_start: activeWeek.weekKey,
+        mentor: mentorId,
+        mentee: menteeId,
+        slot,
+        feedback,
+        author_id: me.id,
+      });
+      setDataset(res.dataset);
+      if (!res.ok) {
+        showToast(res.error || 'Gagal menyimpan feedback.');
+        return false;
+      }
+      showToast('Feedback mentor tersimpan.');
+      return true;
+    }
+
     try {
       const res = await fetch('/api/feedback', {
         method: 'POST',
@@ -295,6 +544,26 @@ export default function App() {
   };
 
   const handleUpdateSettings = async (patch: Partial<HubSettings>): Promise<boolean> => {
+    if (backendMode === 'supabase' && dataset) {
+      const res = await supabaseUpdateSettings(dataset, patch);
+      await refreshSupabase();
+      if (!res.ok) {
+        showToast(res.error || 'Gagal memperbarui pengaturan.');
+        return false;
+      }
+      return true;
+    }
+
+    if (backendMode === 'static' && dataset) {
+      const res = applyStaticSettings(dataset, patch);
+      setDataset(res.dataset);
+      if (!res.ok) {
+        showToast(res.error || 'Gagal memperbarui pengaturan.');
+        return false;
+      }
+      return true;
+    }
+
     try {
       const res = await fetch('/api/settings', {
         method: 'POST',
@@ -311,6 +580,108 @@ export default function App() {
       showToast('Gagal memperbarui pengaturan.');
       return false;
     }
+  };
+
+  const handleTestSheetSync = async (params: {
+    webhookUrl: string;
+    sheetId: string;
+    testEmail: string;
+  }): Promise<{
+    ok: boolean;
+    calendarEventId?: string;
+    tanggalSesi?: string;
+    jam?: string;
+    error?: string;
+  }> => {
+    if (backendMode === 'supabase' && dataset) {
+      const res = await supabaseTestSync(dataset, params);
+      await refreshSupabase();
+      return res;
+    }
+
+    if (backendMode === 'static' && dataset) {
+      const res = await runStaticTestSync(dataset, params);
+      setDataset(res.dataset);
+      return res;
+    }
+    const res = await fetch('/api/sheet/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    const json = (await res.json()) as {
+      ok?: boolean;
+      calendarEventId?: string;
+      tanggalSesi?: string;
+      jam?: string;
+      error?: string;
+    };
+    if (!res.ok) {
+      return { ok: false, error: json.error || 'Tes sync ke Google Sheet gagal.' };
+    }
+    return {
+      ok: true,
+      calendarEventId: json.calendarEventId,
+      tanggalSesi: json.tanggalSesi,
+      jam: json.jam,
+    };
+  };
+
+  const handleSyncAllSheets = async (): Promise<{
+    ok: boolean;
+    syncedCount?: number;
+    errorCount?: number;
+    error?: string;
+  }> => {
+    if (backendMode === 'supabase' && dataset) {
+      let syncedCount = 0;
+      let errorCount = 0;
+      for (const match of dataset.matches) {
+        if (!match.slot) continue;
+        await supabaseSyncMatchRow(dataset, match);
+      }
+      const next = await loadSupabaseDataset();
+      setDataset(next);
+      for (const m of next.matches) {
+        if (!m.slot) continue;
+        if (m.sheetStatus === 'sent') syncedCount++;
+        else errorCount++;
+      }
+      return { ok: true, syncedCount, errorCount };
+    }
+
+    if (backendMode === 'static' && dataset) {
+      let current = dataset;
+      let syncedCount = 0;
+      let errorCount = 0;
+      for (const match of dataset.matches) {
+        if (!match.slot) continue;
+        current = await syncStaticMatch(current, match);
+        const updated = current.matches.find(
+          (m) => m.week_start === match.week_start && m.mentor === match.mentor && m.mentee === match.mentee
+        );
+        if (updated?.sheetStatus === 'sent') syncedCount++;
+        else errorCount++;
+      }
+      setDataset(current);
+      return { ok: true, syncedCount, errorCount };
+    }
+
+    const res = await fetch('/api/sheet/sync-all', { method: 'POST' });
+    const json = (await res.json()) as {
+      ok?: boolean;
+      syncedCount?: number;
+      errorCount?: number;
+      error?: string;
+    };
+    if (!res.ok) {
+      return { ok: false, error: json.error || 'Gagal menyinkronkan jadwal.' };
+    }
+    return {
+      ok: true,
+      syncedCount: json.syncedCount,
+      errorCount: json.errorCount,
+    };
   };
 
   const modalPartner = modalPartnerId ? agents.find((a) => a.id === modalPartnerId) : undefined;
@@ -449,6 +820,8 @@ export default function App() {
           weeks={weeks}
           sheetSync={dataset.sheetSync}
           onUpdateSettings={handleUpdateSettings}
+          onTestSync={handleTestSheetSync}
+          onSyncAll={handleSyncAllSheets}
           onNotify={showToast}
         />
       )}
