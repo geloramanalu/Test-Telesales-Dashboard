@@ -129,6 +129,8 @@ export interface MatchIcsParams {
   menteeName: string;
   segment: string;
   focusGap: GapKey;
+  focusLabel?: string;
+  missions?: string[];
   method?: 'PUBLISH' | 'REQUEST';
   organizerEmail?: string;
   attendeeEmails?: string[];
@@ -141,8 +143,8 @@ export function buildMatchIcsContent(params: MatchIcsParams): string | null {
 
   const mentorShort = firstName(params.mentorName);
   const menteeShort = firstName(params.menteeName);
-  const focusLabel = GAP_LABELS[params.focusGap];
-  const missions = MISSIONS_BY_GAP[params.focusGap];
+  const focusLabel = params.focusLabel || GAP_LABELS[params.focusGap];
+  const missions = params.missions && params.missions.length > 0 ? params.missions : MISSIONS_BY_GAP[params.focusGap];
 
   const summary = stripControlChars(`Jodoh Belajar: ${mentorShort} x ${menteeShort} (${params.segment})`);
   const description = [
@@ -238,6 +240,9 @@ export interface BuildScheduleSheetRowParams {
   menteeTeam: string;
   segment: string;
   focusGap: GapKey;
+  focusLabel?: string;
+  missions?: string[];
+  missionDoneFlags?: boolean[];
   tlEmails: Record<string, string>;
   updatedAt?: string;
 }
@@ -274,20 +279,24 @@ export function buildScheduleSheetRow(params: BuildScheduleSheetRowParams): Sche
 
   const mentorShort = firstName(params.mentorName);
   const menteeShort = firstName(params.menteeName);
-  const focusLabel = GAP_LABELS[params.focusGap];
-  const missions = MISSIONS_BY_GAP[params.focusGap];
+  const focusLabel = params.focusLabel || GAP_LABELS[params.focusGap];
+  const baseMissions =
+    params.missions && params.missions.length > 0 ? params.missions : MISSIONS_BY_GAP[params.focusGap];
+  const missionLines = baseMissions.map((m, idx) =>
+    params.missionDoneFlags ? `${params.missionDoneFlags[idx] ? '✅' : '⬜'} ${m}` : m
+  );
 
   const emailTl = resolveTlEmailArray(params.mentorTeam, params.menteeTeam, params.tlEmails).join(', ');
-  const judulEvent = `Jodoh Belajar: ${mentorShort} x ${menteeShort} (${params.segment})`;
+  const judulEvent = `Test Matchmaking: ${mentorShort} x ${menteeShort} (${params.segment})`;
   const deskripsiEvent = [
-    `Sharing session 15 menit (Telesales Dashboard)`,
+    `Sharing session 15 menit`,
     `Minggu: ${params.weekLabel}`,
     `Hari & Jam: ${resolved.hari}, ${resolved.jam} WIB`,
     `Segmen: ${params.segment}`,
     `Mentor: ${params.mentorName} (TL: ${params.mentorTeam})`,
     `Mentee: ${params.menteeName} (TL: ${params.mentorTeam === params.menteeTeam ? params.mentorTeam : params.menteeTeam})`,
     `Fokus: ${focusLabel}`,
-    `Misi PDKT: ${missions.join(' | ')}`,
+    `Misi PDKT: ${missionLines.join(' | ')}`,
   ].join('\n');
 
   return {

@@ -87,14 +87,14 @@ export const TopBar: React.FC<TopBarProps> = ({
           )}
         </button>
 
-        <button
+        {/* <button
           type="button"
           disabled
           title="Segera"
           className="font-extrabold text-[14px] px-[14px] py-[10px] rounded-[14px] border-2 border-transparent text-[var(--mut)] opacity-45 cursor-default whitespace-nowrap"
         >
           Daily Quest
-        </button>
+        </button> */}
 
         <button
           type="button"
@@ -108,14 +108,14 @@ export const TopBar: React.FC<TopBarProps> = ({
           Leaderboard
         </button>
 
-        <button
+        {/* <button
           type="button"
           disabled
           title="Segera"
           className="font-extrabold text-[14px] px-[14px] py-[10px] rounded-[14px] border-2 border-transparent text-[var(--mut)] opacity-45 cursor-default whitespace-nowrap"
         >
           KO Board
-        </button>
+        </button> */}
       </nav>
 
       {/* Controls */}

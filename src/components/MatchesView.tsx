@@ -2,9 +2,9 @@ import React, { useEffect, useState } from 'react';
 import type { AgentProfile, FeedbackRow, MatchRow, MissionRow } from '../types/telesales.ts';
 import {
   firstName,
-  GAP_LABELS,
+  getCoachingPlan,
+  getConflictingSlots,
   makePairKey,
-  MISSIONS_BY_GAP,
   normalizeWeekKey,
 } from '../lib/telesalesEngine.ts';
 import { downloadMatchIcs } from '../lib/calendarIcs.ts';
@@ -16,10 +16,12 @@ interface MatchesViewProps {
   matches: MatchRow[];
   missions: MissionRow[];
   feedbacks: FeedbackRow[];
+  slots: string[];
   weekKey: string;
   month: string;
   sheetConfigured: boolean;
   onOpenSheetModal: () => void;
+  onConfirmSlot: (mentorId: string, menteeId: string, slot: string) => Promise<boolean>;
   onToggleMission: (pairKey: string, missionIdx: number, nextDone: boolean) => void;
   onSaveFeedback: (mentorId: string, menteeId: string, slot: string, feedback: string) => Promise<boolean>;
 }
@@ -121,16 +123,93 @@ const MentorFeedbackBox: React.FC<MentorFeedbackBoxProps> = ({
   );
 };
 
+interface MentorSlotArrangerProps {
+  slots: string[];
+  conflictingSlots: Set<string>;
+  onConfirm: (slot: string) => Promise<boolean>;
+}
+
+const MentorSlotArranger: React.FC<MentorSlotArrangerProps> = ({
+  slots,
+  conflictingSlots,
+  onConfirm,
+}) => {
+  const availableSlots = slots.filter((s) => !conflictingSlots.has(s));
+  const [selected, setSelected] = useState<string>(() => availableSlots[0] || '');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!selected || conflictingSlots.has(selected)) {
+      setSelected(availableSlots[0] || '');
+    }
+  }, [selected, conflictingSlots, availableSlots]);
+
+  return (
+    <div className="rounded-[16px] border-2 border-[var(--bd)] bg-[var(--t3)] p-4">
+      <div className="text-[12px] font-extrabold text-[#1c1a3a] mb-2">
+        Atur Jadwal Sesi (Kamu Mentor · pilih 1 slot untuk mengunci &amp; kirim ke Sheet/Calendar)
+      </div>
+      <div className="flex flex-wrap gap-2 mb-3">
+        {slots.map((slot) => {
+          const isConflict = conflictingSlots.has(slot);
+          const isSelected = selected === slot;
+          return (
+            <button
+              key={slot}
+              type="button"
+              disabled={isConflict || saving}
+              onClick={() => setSelected(slot)}
+              className={`text-[13px] font-bold px-3.5 py-1.5 rounded-full border-2 border-[var(--bd)] cursor-pointer disabled:cursor-not-allowed ${
+                isSelected
+                  ? 'bg-[var(--y)] text-[#1c1a3a]'
+                  : isConflict
+                    ? 'bg-[var(--card)] text-[var(--mut)] opacity-45 line-through'
+                    : 'bg-[var(--card)] text-[var(--ink)]'
+              }`}
+            >
+              {slot}
+            </button>
+          );
+        })}
+      </div>
+      {availableSlots.length === 0 ? (
+        <div className="text-[12px] font-bold text-[var(--pink)]">
+          Semua slot bentrok dengan jadwal lain di minggu ini.
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={saving || !selected}
+          onClick={async () => {
+            if (!selected) return;
+            setSaving(true);
+            try {
+              await onConfirm(selected);
+            } finally {
+              setSaving(false);
+            }
+          }}
+          className="font-extrabold text-[13px] px-4 py-2 rounded-[12px] border-2 border-[var(--bd)] bg-[var(--g)] text-[#052e18] th-shadow-sm cursor-pointer disabled:opacity-45"
+        >
+          {saving ? 'Mengunci Jadwal...' : `🔒 Kunci Jadwal (${selected})`}
+        </button>
+      )}
+    </div>
+  );
+};
+
 export const MatchesView: React.FC<MatchesViewProps> = ({
   me,
   mutualMatches,
   matches,
   missions,
   feedbacks,
+  slots,
   weekKey,
   month,
   sheetConfigured,
   onOpenSheetModal,
+  onConfirmSlot,
   onToggleMission,
   onSaveFeedback,
 }) => {
@@ -160,7 +239,8 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
         const isMentor = me.id === mentor.id;
         const pairKey = makePairKey(me.id, partner.id);
         const k = mentee.weakest;
-        const missionList = MISSIONS_BY_GAP[k];
+        const plan = getCoachingPlan(mentee.perf);
+        const missionList = plan.missions;
 
         const matchRecord = matches.find(
           (m) =>
@@ -180,9 +260,12 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
           return Boolean(found?.done);
         });
         const doneCount = missionStates.filter(Boolean).length;
-        const stagePill = ['Baru kenalan 👀', 'Lagi PDKT 🌱', 'Jodoh resmi 💍'][
-          Math.min(2, doneCount)
-        ];
+        const stagePill =
+          doneCount === 0
+            ? 'Baru kenalan 👀'
+            : doneCount < missionList.length
+              ? 'Lagi PDKT 🌱'
+              : 'Jodoh resmi 💍';
 
         const feedbackRecord = feedbacks.find(
           (f) =>
@@ -208,7 +291,7 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                   {firstName(me.name)} 💞 {firstName(partner.name)}
                 </h3>
                 <div className="text-[var(--mut)] text-[14px] mt-0.5">
-                  Love language: ngobrolin {GAP_LABELS[k]} · {me.segment}
+                  Love language: {plan.loveLanguage} · {me.segment}
                 </div>
                 <span className="inline-block mt-2 text-[12px] font-extrabold px-3 py-[5px] rounded-full border-2 border-[var(--bd)] bg-[var(--y)] text-[#1c1a3a] th-shadow-sm">
                   {stagePill}
@@ -238,6 +321,8 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                           menteeName: mentee.name,
                           segment: me.segment,
                           focusGap: k,
+                          focusLabel: plan.loveLanguage,
+                          missions: plan.missions,
                         })
                       }
                       className="inline-flex items-center gap-1.5 text-[13px] font-extrabold px-4 py-[10px] rounded-full border-2 border-[var(--bd)] bg-[var(--card)] text-[var(--ink)] th-shadow-sm cursor-pointer hover:bg-[var(--t2)] transition-colors"
@@ -246,9 +331,17 @@ export const MatchesView: React.FC<MatchesViewProps> = ({
                       <span>Download .ics</span>
                     </button>
                   </>
+                ) : isMentor ? (
+                  <div className="w-full">
+                    <MentorSlotArranger
+                      slots={slots}
+                      conflictingSlots={getConflictingSlots(mentor.id, mentee.id, matches, weekKey, month)}
+                      onConfirm={(slot) => onConfirmSlot(mentor.id, mentee.id, slot)}
+                    />
+                  </div>
                 ) : (
                   <div className="inline-flex items-center gap-2 text-[13px] font-bold px-4 py-2.5 rounded-full border-2 border-dashed border-[var(--bd)]/50 text-[var(--mut)]">
-                    Jadwal belum dipilih di modal match
+                    ⏳ Menunggu Mentor ({firstName(mentor.name)}) mengatur jadwal sesi
                   </div>
                 )}
               </div>

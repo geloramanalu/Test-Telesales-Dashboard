@@ -48,7 +48,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({
         <div>
           <h1 className="text-[24px] text-[var(--ink)]">Leaderboard & Mentor per Segmen</h1>
           <p className="text-[14px] text-[var(--mut)] mt-1">
-            Matching khusus intra-segmen. PI = 50% PTB + 50% Pencairan (soft-cap 135%) dikurangi 15 poin per KO.
+            Matching khusus intra-segmen. PI = 30% PTB + 70% Pencairan (soft-cap 120%) dikurangi 15 poin per KO. Syarat Mentor: 0 KO, PTB &gt; 100%, &amp; Cair &gt; 100%.
           </p>
         </div>
 

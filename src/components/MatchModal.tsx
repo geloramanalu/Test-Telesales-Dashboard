@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import type { AgentProfile, MatchRow } from '../types/telesales.ts';
 import {
   firstName,
+  getCoachingPlan,
   getConflictingSlots,
   normalizeWeekKey,
 } from '../lib/telesalesEngine.ts';
@@ -35,6 +36,9 @@ export const MatchModal: React.FC<MatchModalProps> = ({
 }) => {
   const mentor = me.role === 'mentor' ? me : partner;
   const mentee = me.role === 'mentor' ? partner : me;
+  const isMentor = me.id === mentor.id;
+  const plan = getCoachingPlan(mentee.perf);
+
   const currentMatch = matches.find(
     (m) =>
       normalizeWeekKey(m.week_start, month) === weekKey &&
@@ -56,9 +60,9 @@ export const MatchModal: React.FC<MatchModalProps> = ({
     }
   }, [lockedSlot, selectedSlot, conflictingSlots, availableSlots]);
 
-  const handleConfirm = async (afterConfirm: () => void) => {
+  const handleMentorLock = async (afterConfirm: () => void) => {
     if (submitting) return;
-    if (lockedSlot || availableSlots.length === 0) {
+    if (!isMentor || lockedSlot || availableSlots.length === 0) {
       afterConfirm();
       return;
     }
@@ -98,83 +102,150 @@ export const MatchModal: React.FC<MatchModalProps> = ({
           <AgentAvatar name={partner.name} size={92} />
         </div>
 
-        <p className="text-[12px] font-extrabold text-[var(--mut)] tracking-[0.04em] mb-2">
-          PILIH JAM KENCAN PERTAMA (15 MENIT, NGGAK USAH DANDAN)
-        </p>
-        <p className="text-[11px] text-[var(--mut)] mb-3">
-          {lockedSlot
-            ? 'Jadwal sudah terkunci dan tidak bisa diubah lagi.'
-            : 'Pilih sekali di sini — jadwal otomatis terkunci & tidak bisa diubah di akhir.'}
-        </p>
+        {isMentor ? (
+          <>
+            <p className="text-[12px] font-extrabold text-[var(--mut)] tracking-[0.04em] mb-2">
+              ATUR JADWAL SESI (KHUSUS MENTOR · 15 MENIT)
+            </p>
+            <p className="text-[11px] text-[var(--mut)] mb-3">
+              {lockedSlot
+                ? 'Jadwal sudah terkunci dan tidak bisa diubah lagi.'
+                : 'Pilih jadwal untuk mengunci sesi & kirim ke Google Sheet/Calendar, atau atur nanti di tab Jodoh Belajar.'}
+            </p>
 
-        <div className="flex flex-wrap justify-center gap-2.5 mb-6">
-          {slots.map((slot) => {
-            const isSelected = (lockedSlot || selectedSlot) === slot;
-            const isConflict = conflictingSlots.has(slot);
-            const isLockedOther = Boolean(lockedSlot && lockedSlot !== slot);
-            return (
+            <div className="flex flex-wrap justify-center gap-2.5 mb-6">
+              {slots.map((slot) => {
+                const isSelected = (lockedSlot || selectedSlot) === slot;
+                const isConflict = conflictingSlots.has(slot);
+                const isLockedOther = Boolean(lockedSlot && lockedSlot !== slot);
+                return (
+                  <button
+                    key={slot}
+                    type="button"
+                    disabled={(isConflict && !isSelected) || isLockedOther || submitting}
+                    onClick={() => setSelectedSlot(slot)}
+                    className={`text-[14px] font-bold px-[18px] py-[9px] rounded-full border-2 border-[var(--bd)] cursor-pointer disabled:cursor-not-allowed ${
+                      isSelected
+                        ? 'bg-[var(--y)] text-[#1c1a3a]'
+                        : isConflict || isLockedOther
+                          ? 'bg-[var(--card)] text-[var(--mut)] opacity-45 line-through'
+                          : 'bg-[var(--card)] text-[var(--ink)]'
+                    }`}
+                  >
+                    {slot}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex gap-3.5">
               <button
-                key={slot}
                 type="button"
-                disabled={(isConflict && !isSelected) || isLockedOther || submitting}
-                onClick={() => setSelectedSlot(slot)}
-                className={`text-[14px] font-bold px-[18px] py-[9px] rounded-full border-2 border-[var(--bd)] cursor-pointer disabled:cursor-not-allowed ${
-                  isSelected
-                    ? 'bg-[var(--y)] text-[#1c1a3a]'
-                    : isConflict || isLockedOther
-                      ? 'bg-[var(--card)] text-[var(--mut)] opacity-45 line-through'
-                      : 'bg-[var(--card)] text-[var(--ink)]'
-                }`}
+                disabled={submitting}
+                onClick={onClose}
+                className="flex-1 font-extrabold text-[15px] p-3.5 rounded-[14px] border-2 border-[var(--bd)] bg-[var(--card)] text-[var(--ink)] th-shadow-btn cursor-pointer disabled:opacity-50"
               >
-                {slot}
+                Atur Nanti 😏
               </button>
-            );
-          })}
-        </div>
+              <button
+                type="button"
+                disabled={submitting || (!lockedSlot && availableSlots.length > 0 && !selectedSlot)}
+                onClick={() => void handleMentorLock(onOpenMatches)}
+                className="flex-1 font-extrabold text-[15px] p-3.5 rounded-[14px] border-2 border-[var(--bd)] bg-[var(--g)] text-[#052e18] th-shadow-btn cursor-pointer disabled:opacity-50"
+              >
+                {lockedSlot ? 'Lanjut Kencan 💌' : 'Kunci Jadwal 💌'}
+              </button>
+            </div>
 
-        <div className="flex gap-3.5">
-          <button
-            type="button"
-            disabled={submitting || (!lockedSlot && availableSlots.length > 0 && !selectedSlot)}
-            onClick={() => void handleConfirm(onClose)}
-            className="flex-1 font-extrabold text-[15px] p-3.5 rounded-[14px] border-2 border-[var(--bd)] bg-[var(--card)] text-[var(--ink)] th-shadow-btn cursor-pointer disabled:opacity-50"
-          >
-            Cari Jodoh Lagi 😏
-          </button>
-          <button
-            type="button"
-            disabled={submitting || (!lockedSlot && availableSlots.length > 0 && !selectedSlot)}
-            onClick={() => void handleConfirm(onOpenMatches)}
-            className="flex-1 font-extrabold text-[15px] p-3.5 rounded-[14px] border-2 border-[var(--bd)] bg-[var(--g)] text-[#052e18] th-shadow-btn cursor-pointer disabled:opacity-50"
-          >
-            Lanjut Kencan 💌
-          </button>
-        </div>
+            {(lockedSlot || selectedSlot) && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() =>
+                  void handleMentorLock(() => {
+                    const slotToSave = lockedSlot || selectedSlot;
+                    if (slotToSave) {
+                      downloadMatchIcs({
+                        weekKey,
+                        month,
+                        slot: slotToSave,
+                        mentorName: mentor.name,
+                        menteeName: mentee.name,
+                        segment: me.segment,
+                        focusGap: mentee.weakest,
+                        focusLabel: plan.loveLanguage,
+                        missions: plan.missions,
+                      });
+                    }
+                  })
+                }
+                className="mt-3 w-full font-extrabold text-[13px] py-2.5 px-4 rounded-[12px] border-2 border-[var(--bd)] bg-[var(--card)] text-[var(--ink)] th-shadow-sm cursor-pointer hover:bg-[var(--t2)] transition-colors disabled:opacity-50"
+              >
+                📅 {lockedSlot ? 'Download .ics Kalender' : 'Kunci Jadwal & Download .ics'}
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="rounded-[16px] border-2 border-[var(--bd)] bg-[var(--ps)] px-4 py-3.5 mb-6 text-[13px] text-[var(--ink)]">
+              {lockedSlot ? (
+                <div className="space-y-1">
+                  <div className="font-extrabold">Jadwal sesi sudah diatur oleh Mentor:</div>
+                  <div className="inline-block text-[14px] font-extrabold px-4 py-1.5 rounded-full border-2 border-[var(--bd)] bg-[var(--y)] text-[#1c1a3a]">
+                    🔒 {lockedSlot}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  <div className="font-extrabold">
+                    Menunggu Mentor ({firstName(mentor.name)}) mengatur jadwal sesi
+                  </div>
+                  <div className="text-[12px] text-[var(--mut)]">
+                    Hanya mentor yang dapat memilih &amp; mengunci jam sesi setelah kalian berdua sepakat.
+                  </div>
+                </div>
+              )}
+            </div>
 
-        {(lockedSlot || selectedSlot) && (
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() =>
-              void handleConfirm(() => {
-                const slotToSave = lockedSlot || selectedSlot;
-                if (slotToSave) {
+            <div className="flex gap-3.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 font-extrabold text-[15px] p-3.5 rounded-[14px] border-2 border-[var(--bd)] bg-[var(--card)] text-[var(--ink)] th-shadow-btn cursor-pointer"
+              >
+                Cari Jodoh Lagi 😏
+              </button>
+              <button
+                type="button"
+                onClick={onOpenMatches}
+                className="flex-1 font-extrabold text-[15px] p-3.5 rounded-[14px] border-2 border-[var(--bd)] bg-[var(--g)] text-[#052e18] th-shadow-btn cursor-pointer"
+              >
+                Lanjut Kencan 💌
+              </button>
+            </div>
+
+            {lockedSlot && (
+              <button
+                type="button"
+                onClick={() =>
                   downloadMatchIcs({
                     weekKey,
                     month,
-                    slot: slotToSave,
+                    slot: lockedSlot,
                     mentorName: mentor.name,
                     menteeName: mentee.name,
                     segment: me.segment,
                     focusGap: mentee.weakest,
-                  });
+                    focusLabel: plan.loveLanguage,
+                    missions: plan.missions,
+                  })
                 }
-              })
-            }
-            className="mt-3 w-full font-extrabold text-[13px] py-2.5 px-4 rounded-[12px] border-2 border-[var(--bd)] bg-[var(--card)] text-[var(--ink)] th-shadow-sm cursor-pointer hover:bg-[var(--t2)] transition-colors disabled:opacity-50"
-          >
-            📅 {lockedSlot ? 'Download .ics Kalender' : 'Kunci Jadwal & Download .ics'}
-          </button>
+                className="mt-3 w-full font-extrabold text-[13px] py-2.5 px-4 rounded-[12px] border-2 border-[var(--bd)] bg-[var(--card)] text-[var(--ink)] th-shadow-sm cursor-pointer hover:bg-[var(--t2)] transition-colors"
+              >
+                📅 Download .ics Kalender
+              </button>
+            )}
+          </>
         )}
       </div>
     </div>

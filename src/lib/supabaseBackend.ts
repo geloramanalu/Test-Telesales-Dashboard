@@ -17,6 +17,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_TL_EMAILS,
   generateSeedDataset,
+  getCoachingPlan,
   getConflictingSlots,
   getReferenceDay,
   isAllowedAppsScriptUrl,
@@ -393,6 +394,31 @@ export async function supabaseSyncMatchRow(ds: HubDataset, match: MatchRow): Pro
   const menteeProfile = profiles.find((p) => p.id === match.mentee);
   if (!week || !mentorProfile || !menteeProfile) return;
 
+  const plan = getCoachingPlan(menteeProfile.perf);
+  const pairKey = makePairKey(mentorProfile.id, menteeProfile.id);
+  const { data: freshMissionsRaw } = await sb
+    .from('missions')
+    .select('mission_idx, done')
+    .eq('week_start', wk)
+    .eq('pair_key', pairKey);
+
+  const missionDoneFlags = plan.missions.map((_t, idx) => {
+    if (freshMissionsRaw) {
+      const found = (freshMissionsRaw as Array<{ mission_idx: number; done: boolean }>).find(
+        (ms) => ms.mission_idx === idx
+      );
+      if (found !== undefined) return Boolean(found.done);
+    }
+    return Boolean(
+      ds.missions.find(
+        (ms) =>
+          normalizeWeekKey(ms.week_start, ds.settings.month) === wk &&
+          ms.pair_key === pairKey &&
+          ms.mission_idx === idx
+      )?.done
+    );
+  });
+
   const row = buildScheduleSheetRow({
     weekKey: wk,
     weekLabel: week.label,
@@ -404,6 +430,9 @@ export async function supabaseSyncMatchRow(ds: HubDataset, match: MatchRow): Pro
     menteeTeam: menteeProfile.team,
     segment: mentorProfile.segment,
     focusGap: menteeProfile.weakest,
+    focusLabel: plan.loveLanguage,
+    missions: plan.missions,
+    missionDoneFlags,
     tlEmails: ds.settings.tlEmails,
     updatedAt: match.updated_at,
   });
@@ -438,8 +467,11 @@ export async function supabaseSyncMatchRow(ds: HubDataset, match: MatchRow): Pro
 
 export async function supabaseLockSlot(
   ds: HubDataset,
-  params: { week_start: string; mentor: string; mentee: string; slot: string }
+  params: { week_start: string; mentor: string; mentee: string; slot: string; requested_by?: string }
 ): Promise<{ ok: boolean; match?: MatchRow; error?: string }> {
+  if (params.requested_by && params.requested_by !== params.mentor) {
+    return { ok: false, error: 'Hanya mentor yang dapat mengatur jadwal sesi.' };
+  }
   const sb = getSupabase();
   const wk = normalizeWeekKey(params.week_start, ds.settings.month);
 

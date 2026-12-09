@@ -3,6 +3,7 @@ import type {
   AgentProfile,
   HubSettings,
   MatchRow,
+  MissionRow,
   ScheduleSheetRow,
   SheetSyncMeta,
   WeekWindow,
@@ -10,7 +11,9 @@ import type {
 import {
   buildAppsScriptTemplate,
   DEFAULT_GOOGLE_SHEET_ID,
+  getCoachingPlan,
   isAllowedAppsScriptUrl,
+  makePairKey,
   normalizeWeekKey,
   parseSpreadsheetId,
 } from '../lib/telesalesEngine.ts';
@@ -21,6 +24,7 @@ interface SheetAutomationModalProps {
   onClose: () => void;
   settings: HubSettings;
   matches: MatchRow[];
+  missions?: MissionRow[];
   agents: AgentProfile[];
   weeks: WeekWindow[];
   sheetSync: SheetSyncMeta;
@@ -46,6 +50,7 @@ export const SheetAutomationModal: React.FC<SheetAutomationModalProps> = ({
   onClose,
   settings,
   matches,
+  missions = [],
   agents,
   weeks,
   sheetSync,
@@ -93,6 +98,19 @@ export const SheetAutomationModal: React.FC<SheetAutomationModalProps> = ({
       const mentee = agents.find((a) => a.id === m.mentee);
       if (!weekObj || !mentor || !mentee) continue;
 
+      const plan = getCoachingPlan(mentee.perf);
+      const pairKey = makePairKey(mentor.id, mentee.id);
+      const missionDoneFlags = plan.missions.map((_t, idx) =>
+        Boolean(
+          missions.find(
+            (ms) =>
+              normalizeWeekKey(ms.week_start, settings.month) === wk &&
+              ms.pair_key === pairKey &&
+              ms.mission_idx === idx
+          )?.done
+        )
+      );
+
       const built = buildScheduleSheetRow({
         weekKey: wk,
         weekLabel: weekObj.label,
@@ -104,13 +122,16 @@ export const SheetAutomationModal: React.FC<SheetAutomationModalProps> = ({
         menteeTeam: mentee.team,
         segment: mentor.segment,
         focusGap: mentee.weakest,
+        focusLabel: plan.loveLanguage,
+        missions: plan.missions,
+        missionDoneFlags,
         tlEmails: tlDraft,
         updatedAt: m.updated_at,
       });
       if (built) rows.push(built);
     }
     return rows;
-  }, [matches, settings.month, weeks, agents, tlDraft]);
+  }, [matches, missions, settings.month, weeks, agents, tlDraft]);
 
   const appsScriptCode = useMemo(
     () => buildAppsScriptTemplate(parsedSheetId),
@@ -396,7 +417,7 @@ export const SheetAutomationModal: React.FC<SheetAutomationModalProps> = ({
           </div>
         </div>
 
-        {/* Section 3: Apps Script Code */}
+        {/* Section 3: Apps Script Code
         <div className="rounded-[16px] border-2 border-[var(--bd)] bg-[var(--ps)] p-4 mb-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -431,6 +452,7 @@ export const SheetAutomationModal: React.FC<SheetAutomationModalProps> = ({
             </pre>
           )}
         </div>
+        */}
 
         {/* Section 4: Resync & CSV */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">

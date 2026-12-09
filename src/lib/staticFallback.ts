@@ -15,6 +15,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_TL_EMAILS,
   generateSeedDataset,
+  getCoachingPlan,
   getConflictingSlots,
   getReferenceDay,
   isAllowedAppsScriptUrl,
@@ -292,8 +293,15 @@ export function applyStaticUndo(
 
 export function applyStaticSlot(
   ds: HubDataset,
-  params: { week_start: string; mentor: string; mentee: string; slot: string }
+  params: { week_start: string; mentor: string; mentee: string; slot: string; requested_by?: string }
 ): { dataset: HubDataset; ok: boolean; match?: MatchRow; error?: string } {
+  if (params.requested_by && params.requested_by !== params.mentor) {
+    return {
+      dataset: ds,
+      ok: false,
+      error: 'Hanya mentor yang dapat mengatur jadwal sesi.',
+    };
+  }
   const wk = normalizeWeekKey(params.week_start, ds.settings.month);
   const existing = ds.matches.find(
     (m) =>
@@ -382,6 +390,19 @@ export async function syncStaticMatch(
 
   if (!week || !mentorProfile || !menteeProfile) return ds;
 
+  const plan = getCoachingPlan(menteeProfile.perf);
+  const pairKey = makePairKey(mentorProfile.id, menteeProfile.id);
+  const missionDoneFlags = plan.missions.map((_t, idx) =>
+    Boolean(
+      ds.missions.find(
+        (ms) =>
+          normalizeWeekKey(ms.week_start, ds.settings.month) === wk &&
+          ms.pair_key === pairKey &&
+          ms.mission_idx === idx
+      )?.done
+    )
+  );
+
   const row = buildScheduleSheetRow({
     weekKey: wk,
     weekLabel: week.label,
@@ -393,6 +414,9 @@ export async function syncStaticMatch(
     menteeTeam: menteeProfile.team,
     segment: mentorProfile.segment,
     focusGap: menteeProfile.weakest,
+    focusLabel: plan.loveLanguage,
+    missions: plan.missions,
+    missionDoneFlags,
     tlEmails: ds.settings.tlEmails,
     updatedAt: match.updated_at,
   });

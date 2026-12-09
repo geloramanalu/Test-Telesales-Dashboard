@@ -7,6 +7,8 @@ import {
   getDeckForAgent,
   getMutualMatches,
   getReferenceDay,
+  makePairKey,
+  normalizeWeekKey,
   PASS_TOASTS,
   QUIPS,
   SENT_TOASTS,
@@ -368,7 +370,11 @@ export default function App() {
   };
 
   const handleSelectSlot = async (mentorId: string, menteeId: string, slot: string): Promise<boolean> => {
-    if (!activeWeek || !dataset) return false;
+    if (!activeWeek || !dataset || !me) return false;
+    if (me.id !== mentorId) {
+      showToast('Hanya mentor yang dapat mengatur jadwal sesi.');
+      return false;
+    }
 
     if (backendMode === 'supabase') {
       const res = await supabaseLockSlot(dataset, {
@@ -376,6 +382,7 @@ export default function App() {
         mentor: mentorId,
         mentee: menteeId,
         slot,
+        requested_by: me.id,
       });
       await refreshSupabase();
       if (!res.ok || !res.match) {
@@ -393,6 +400,7 @@ export default function App() {
         mentor: mentorId,
         mentee: menteeId,
         slot,
+        requested_by: me.id,
       });
       setDataset(res.dataset);
       if (!res.ok || !res.match) {
@@ -415,6 +423,7 @@ export default function App() {
           mentor: mentorId,
           mentee: menteeId,
           slot,
+          requested_by: me.id,
         }),
       });
       if (!res.ok) {
@@ -440,20 +449,41 @@ export default function App() {
         done: nextDone,
         updated_by: me.id,
       });
+      const wk = normalizeWeekKey(activeWeek.weekKey, dataset.settings.month);
+      const lockedMatch = dataset.matches.find(
+        (m) =>
+          normalizeWeekKey(m.week_start, dataset.settings.month) === wk &&
+          makePairKey(m.mentor, m.mentee) === pairKey &&
+          Boolean(m.slot)
+      );
+      if (lockedMatch && dataset.sheetSync.webhookConfigured) {
+        await supabaseSyncMatchRow(dataset, lockedMatch);
+      }
       await refreshSupabase();
       return;
     }
 
     if (backendMode === 'static') {
-      setDataset(
-        applyStaticMission(dataset, {
-          week_start: activeWeek.weekKey,
-          pair_key: pairKey,
-          mission_idx: missionIdx,
-          done: nextDone,
-          updated_by: me.id,
-        })
+      const nextDs = applyStaticMission(dataset, {
+        week_start: activeWeek.weekKey,
+        pair_key: pairKey,
+        mission_idx: missionIdx,
+        done: nextDone,
+        updated_by: me.id,
+      });
+      setDataset(nextDs);
+      const wk = normalizeWeekKey(activeWeek.weekKey, nextDs.settings.month);
+      const lockedMatch = nextDs.matches.find(
+        (m) =>
+          normalizeWeekKey(m.week_start, nextDs.settings.month) === wk &&
+          makePairKey(m.mentor, m.mentee) === pairKey &&
+          Boolean(m.slot)
       );
+      if (lockedMatch && nextDs.sheetSync.webhookConfigured) {
+        void syncStaticMatch(nextDs, lockedMatch).then((synced) => {
+          setDataset(synced);
+        });
+      }
       return;
     }
 
@@ -763,10 +793,12 @@ export default function App() {
                   matches={dataset.matches}
                   missions={dataset.missions}
                   feedbacks={dataset.feedbacks}
+                  slots={dataset.settings.slots}
                   weekKey={activeWeek.weekKey}
                   month={dataset.settings.month}
                   sheetConfigured={dataset.sheetSync.webhookConfigured}
                   onOpenSheetModal={() => setSheetModalOpen(true)}
+                  onConfirmSlot={handleSelectSlot}
                   onToggleMission={(pk, idx, done) => void handleToggleMission(pk, idx, done)}
                   onSaveFeedback={handleSaveFeedback}
                 />
@@ -816,6 +848,7 @@ export default function App() {
           onClose={() => setSheetModalOpen(false)}
           settings={dataset.settings}
           matches={dataset.matches}
+          missions={dataset.missions}
           agents={agents}
           weeks={weeks}
           sheetSync={dataset.sheetSync}

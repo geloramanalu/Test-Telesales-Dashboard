@@ -32,10 +32,10 @@ export const DEFAULT_SLOTS = [
 export const DEFAULT_GOOGLE_SHEET_ID = '1d9oX43Wjlpmw-_7zFh7LIT1R7FZkSU3vfSpmfuNVpAI';
 
 export const DEFAULT_TL_EMAILS: Record<string, string> = {
-  'Selly Anita Pratiwi': 'gelora.manalu@indodanafinance.co.id',
-  Renny: 'gelora.manalu@indodanafinance.co.id',
-  'Elida Wati Manalu': 'gelora.manalu@indodanafinance.co.id',
-  'Hudi Alfianto': 'gelora.manalu@indodanafinance.co.id',
+  'Selly Anita Pratiwi': 'gelora.manalu@indodanafintech.co.id',
+  Renny: 'gelora.manalu@indodanafintech.co.id',
+  'Elida Wati Manalu': 'gelora.manalu@indodanafintech.co.id',
+  'Hudi Alfianto': 'gelora.manalu@indodanafintech.co.id',
 };
 
 function getCurrentMonthKey(): string {
@@ -49,7 +49,7 @@ export const DEFAULT_SETTINGS: HubSettings = {
   month: getCurrentMonthKey(),
   weekStarts: [1, 8, 15, 22],
   mentorShare: 0.35,
-  demoAutoLike: true,
+  demoAutoLike: false,
   autoLikeMin: 82,
   proRataMode: 'active',
   slots: DEFAULT_SLOTS,
@@ -61,18 +61,140 @@ export const DEFAULT_SETTINGS: HubSettings = {
 
 export const MISSIONS_BY_GAP: Record<GapKey, string[]> = {
   ko: [
+    'Bedah penyebab KO terakhir biar insentif aman tanpa deduction',
     'Cek bareng checklist anti-KO sebelum submit ACW',
-    'Latihan bedain PTB valid vs bukan PTB di rekaman terakhir',
   ],
   ptb: [
-    'Latihan kalimat pembuka 15 detik pertama anti di-reject',
-    'Roleplay validasi komitmen nasabah sebelum klik ACW',
+    'Latihan bedain PTB valid vs bukan PTB di rekaman terakhir',
+    'Roleplay teknik probing & konfirmasi komitmen biar % PTB makin tinggi',
   ],
   cair: [
-    'Simulasi callback di jam gajian & follow-up pending',
-    'Cek bareng intonasi konfirmasi nominal cair & tenor',
+    'Bedah rekaman call buat poles delivery offering biar lebih meyakinkan',
+    'Roleplay intonation yang natural plus sisipin urgency buat dorong disburse',
   ],
 };
+
+export type MetricStatus = 'ok' | 'need improvement';
+export type KoBucket = '> 1' | '<= 1';
+
+export interface CoachingPlan {
+  ptbStatus: MetricStatus;
+  disburseStatus: MetricStatus;
+  koBucket: KoBucket;
+  loveLanguage: string;
+  missions: string[];
+}
+
+export function getCoachingPlanFromStatus(
+  ptbStatus: MetricStatus,
+  disburseStatus: MetricStatus,
+  koBucket: KoBucket
+): CoachingPlan {
+  if (ptbStatus === 'ok' && disburseStatus === 'ok' && koBucket === '> 1') {
+    return {
+      ptbStatus,
+      disburseStatus,
+      koBucket,
+      loveLanguage: 'ngobrolin anti-KO',
+      missions: [
+        'Bedah penyebab KO terakhir biar insentif aman tanpa deduction',
+        'Cek bareng checklist anti-KO sebelum submit ACW',
+      ],
+    };
+  }
+  if (ptbStatus === 'need improvement' && disburseStatus === 'ok' && koBucket === '> 1') {
+    return {
+      ptbStatus,
+      disburseStatus,
+      koBucket,
+      loveLanguage: 'naikin % PTB & anti-KO',
+      missions: [
+        'Latihan bedain PTB valid vs bukan PTB dari rekaman terakhir',
+        'Cari bareng 1–2 cara konkret buat naikin % PTB minggu ini',
+        'Cek cepat checklist anti-KO sebelum submit ACW biar insentif aman',
+      ],
+    };
+  }
+  if (ptbStatus === 'ok' && disburseStatus === 'need improvement' && koBucket === '> 1') {
+    return {
+      ptbStatus,
+      disburseStatus,
+      koBucket,
+      loveLanguage: 'poles offering & anti-KO',
+      missions: [
+        'Roleplay offering quality fokus di delivery yang jelas & nggak berbelit',
+        'Latihan intonation & bangun urgency biar nasabah langsung mantap cair',
+        'Review singkat poin anti-KO biar closing naik tanpa potongan insentif',
+      ],
+    };
+  }
+  if (ptbStatus === 'need improvement' && disburseStatus === 'need improvement' && koBucket === '> 1') {
+    return {
+      ptbStatus,
+      disburseStatus,
+      koBucket,
+      loveLanguage: 'glow up bareng (KO, PTB, Offering)',
+      missions: [
+        'Cek bareng checklist anti-KO sebelum submit ACW biar bebas deduction',
+        'Bedah rekaman terakhir buat cari cara cepat naikin % PTB',
+        'Roleplay offering quality: rapihin delivery, intonation, dan urgency',
+      ],
+    };
+  }
+  if (ptbStatus === 'ok' && disburseStatus === 'ok' && koBucket === '<= 1') {
+    return {
+      ptbStatus,
+      disburseStatus,
+      koBucket,
+      loveLanguage: 'tukar jurus top performer',
+      missions: [
+        'Tukar 1 best practice paling ampuh yang bikin PTB & Disburse stabil',
+        'Bahas cara jaga konsistensi biar tetap zero-KO sampai akhir bulan',
+      ],
+    };
+  }
+  if (ptbStatus === 'need improvement' && disburseStatus === 'ok' && koBucket === '<= 1') {
+    return {
+      ptbStatus,
+      disburseStatus,
+      koBucket,
+      loveLanguage: 'gaspol naikin % PTB',
+      missions: [
+        'Latihan bedain PTB valid vs bukan PTB di rekaman terakhir',
+        'Roleplay teknik probing & konfirmasi komitmen biar % PTB makin tinggi',
+      ],
+    };
+  }
+  if (ptbStatus === 'ok' && disburseStatus === 'need improvement' && koBucket === '<= 1') {
+    return {
+      ptbStatus,
+      disburseStatus,
+      koBucket,
+      loveLanguage: 'upgrade offering biar makin cair',
+      missions: [
+        'Bedah rekaman call buat poles delivery offering biar lebih meyakinkan',
+        'Roleplay intonation yang natural plus sisipin urgency buat dorong disburse',
+      ],
+    };
+  }
+  return {
+    ptbStatus,
+    disburseStatus,
+    koBucket,
+    loveLanguage: 'duet maut PTB & offering',
+    missions: [
+      'Review rekaman terakhir buat cari celah paling cepat naikin % PTB',
+      'Roleplay offering quality fokus di delivery, intonation, dan urgency',
+    ],
+  };
+}
+
+export function getCoachingPlan(perf: AgentPerformance): CoachingPlan {
+  const ptbStatus: MetricStatus = perf.ptbPct >= 100 ? 'ok' : 'need improvement';
+  const disburseStatus: MetricStatus = perf.cairPct >= 100 ? 'ok' : 'need improvement';
+  const koBucket: KoBucket = perf.koCount > 1 ? '> 1' : '<= 1';
+  return getCoachingPlanFromStatus(ptbStatus, disburseStatus, koBucket);
+}
 
 export const STRENGTH_LABELS: Record<MetricKey, string> = {
   ptb: 'Jago Validasi PTB',
@@ -274,9 +396,9 @@ export function computePerformance(
 }
 
 export function computePerformanceIndex(perf: AgentPerformance): number {
-  // Soft-cap PTB & Pencairan at 135% so one spike does not mask the other, minus 15 per KO
-  const ptbPart = Math.min(135, perf.ptbPct) * 0.5;
-  const cairPart = Math.min(135, perf.cairPct) * 0.5;
+  // Soft-cap PTB & Pencairan at 120% so one spike does not mask the other, minus 15 per KO
+  const ptbPart = Math.min(120, perf.ptbPct) * 0.3;
+  const cairPart = Math.min(120, perf.cairPct) * 0.7;
   const koPenalty = perf.koCount * 15;
   return Number((ptbPart + cairPart - koPenalty).toFixed(1));
 }
@@ -396,11 +518,9 @@ export function buildAgentProfiles(
       Math.max(1, Math.round(segMembers.length * settings.mentorShare))
     );
     const eligibleInSeg = segMembers
-      .filter((a) => a.perf.koCount === 0)
+      .filter((a) => a.perf.koCount === 0 && a.perf.cairPct > 100 && a.perf.ptbPct > 100)
       .sort((a, b) => b.pi - a.pi);
-    const fallbackPool = [...segMembers].sort((a, b) => b.pi - a.pi);
-    const chosenPool = eligibleInSeg.length > 0 ? eligibleInSeg : fallbackPool;
-    chosenPool.slice(0, desiredMentors).forEach((m) => mentorIds.add(m.id));
+    eligibleInSeg.slice(0, desiredMentors).forEach((m) => mentorIds.add(m.id));
   }
 
   return rawProfiles.map((p) => ({

@@ -22,6 +22,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_TL_EMAILS,
   generateSeedDataset,
+  getCoachingPlan,
   getConflictingSlots,
   getReferenceDay,
   isAllowedAppsScriptUrl,
@@ -252,6 +253,19 @@ async function startServer() {
       return;
     }
 
+    const plan = getCoachingPlan(menteeProfile.perf);
+    const pairKey = makePairKey(mentorProfile.id, menteeProfile.id);
+    const missionDoneFlags = plan.missions.map((_t, idx) =>
+      Boolean(
+        state.missions.find(
+          (ms) =>
+            normalizeWeekKey(ms.week_start, state.settings.month) === wk &&
+            ms.pair_key === pairKey &&
+            ms.mission_idx === idx
+        )?.done
+      )
+    );
+
     const row = buildScheduleSheetRow({
       weekKey: wk,
       weekLabel: week.label,
@@ -263,6 +277,9 @@ async function startServer() {
       menteeTeam: menteeProfile.team,
       segment: mentorProfile.segment,
       focusGap: menteeProfile.weakest,
+      focusLabel: plan.loveLanguage,
+      missions: plan.missions,
+      missionDoneFlags,
       tlEmails: state.settings.tlEmails,
       updatedAt: match.updated_at,
     });
@@ -480,14 +497,19 @@ async function startServer() {
   });
 
   app.post('/api/match/slot', (req: Request, res: Response) => {
-    const { week_start, mentor, mentee, slot } = req.body as {
+    const { week_start, mentor, mentee, slot, requested_by } = req.body as {
       week_start?: string;
       mentor?: string;
       mentee?: string;
       slot?: string;
+      requested_by?: string;
     };
     if (!week_start || !mentor || !mentee || !slot) {
       res.status(400).json({ error: 'Payload jadwal tidak lengkap.' });
+      return;
+    }
+    if (requested_by && requested_by !== mentor) {
+      res.status(403).json({ error: 'Hanya mentor yang dapat mengatur jadwal sesi.' });
       return;
     }
 
@@ -569,6 +591,17 @@ async function startServer() {
     state.missions.push(row);
 
     broadcastState('state');
+
+    const lockedMatch = state.matches.find(
+      (m) =>
+        normalizeWeekKey(m.week_start, state.settings.month) === wk &&
+        makePairKey(m.mentor, m.mentee) === pair_key &&
+        Boolean(m.slot)
+    );
+    if (lockedMatch && getActiveWebhookUrl()) {
+      void syncMatchToSheet(lockedMatch);
+    }
+
     res.json({ ok: true });
   });
 
